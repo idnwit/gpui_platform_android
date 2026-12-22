@@ -1,36 +1,30 @@
 [package]
 name = "gpui_platform_android"
-version.workspace = true
-edition.workspace = true
-publish.workspace = true
+version = "0.3.0"
+edition = "2024"
+publish = false
 license = "Apache-2.0"
-description = "The Android platform backend for GPUI"
-repository.workspace = true
-
-[lints]
-workspace = true
+description = "Android platform backend for GPUI, maintained outside the GPUI repository"
+repository = "https://github.com/idnwit/gpui_platform_android"
 
 [lib]
 path = "src/gpui_platform_android.rs"
-crate-type = ["staticlib", "rlib"]
 doctest = false
 
+# Every crate of an app must use the same GPUI source. Keep `rev` equal to the app's.
 [target.'cfg(target_os = "android")'.dependencies]
-android-activity.workspace = true
-anyhow.workspace = true
-futures.workspace = true
-gpui.workspace = true
-gpui_renderer_wgpu.workspace = true
-log.workspace = true
-ndk.workspace = true
-libc.workspace = true
-parking_lot.workspace = true
-raw-window-handle.workspace = true
-uuid = { workspace = true, features = ["v5"] }
+android-activity = { version = "0.6", features = ["native-activity"] }
+anyhow = "1"
+futures = "0.3"
+gpui = { git = "https://github.com/idnwit/gpui", rev = "9a724207efc30666d3ad0ef0e30779625cc4c841", default-features = false }
+gpui_renderer_wgpu = { git = "https://github.com/idnwit/gpui", rev = "9a724207efc30666d3ad0ef0e30779625cc4c841" }
+libc = "0.2"
+log = "0.4"
+ndk = "0.9"
+parking_lot = "0.12"
+raw-window-handle = "0.6"
+uuid = { version = "1", features = ["v5"] }
 
 [dev-dependencies]
-gpui.workspace = true
-parking_lot.workspace = true
-
-[package.metadata.docs.rs]
-targets = ["aarch64-linux-android"]
+gpui = { git = "https://github.com/idnwit/gpui", rev = "9a724207efc30666d3ad0ef0e30779625cc4c841", default-features = false }
+parking_lot = "0.12"
