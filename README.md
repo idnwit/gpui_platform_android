@@ -9,7 +9,7 @@ window, insets, soft-keyboard visibility, and touch and key input. Rendering is 
 
 ```toml
 [dependencies]
-gpui = { git = "https://github.com/idnwit/gpui", rev = "9a724207efc30666d3ad0ef0e30779625cc4c841", default-features = false }
+gpui = { git = "https://github.com/idnwit/gpui", rev = "47ac5f26c7ec48b7a7aa6f584a00e582e44d3230", default-features = false }
 
 [target.'cfg(target_os = "android")'.dependencies]
 gpui_platform_android = { git = "https://github.com/idnwit/gpui_platform_android", rev = "<commit>" }
