@@ -2,14 +2,14 @@
 
 Android platform backend for [GPUI](https://github.com/zed-industries/gpui), as a crate that plugs
 into GPUI through `Application::with_platform`. It covers the `NativeActivity` lifecycle, the
-window, insets, soft-keyboard visibility, and touch and key input. Rendering is done by
+window, insets, soft-keyboard text input, and touch and key input. Rendering is done by
 `gpui_renderer_wgpu`.
 
 ## Use
 
 ```toml
 [dependencies]
-gpui = { git = "https://github.com/idnwit/gpui", rev = "47ac5f26c7ec48b7a7aa6f584a00e582e44d3230", default-features = false }
+gpui = { git = "https://github.com/idnwit/gpui", rev = "00d9c65a8198115dd07f273bcc98bc1cf69f00b2", default-features = false }
 
 [target.'cfg(target_os = "android")'.dependencies]
 gpui_platform_android = { git = "https://github.com/idnwit/gpui_platform_android", rev = "<commit>" }
@@ -29,6 +29,17 @@ pub fn android_main(app: AndroidApp) {
 ```
 
 Build the app as a `cdylib` with `cargo ndk` and load it from `android.app.NativeActivity`.
+
+## Text input
+
+`NativeActivity` gives keyboards no `InputConnection`, so keyboards that compose text (Vietnamese
+Telex, for example) lose letters. This crate adds a hidden framework `EditText` over JNI, needs no
+Java code, and mirrors its text to the focused GPUI input while the keyboard is open.
+
+- Set `TextInputConfiguration::secure` for passwords. Other settings map to `InputType` and
+  `imeOptions`; Done, Next and Previous are shown as Go because `EditText` would consume them.
+- Text is polled every 33 ms, and read once more before Enter is delivered.
+- Enter does not close the keyboard. Blur the input or call `dismiss_virtual_keyboard`.
 
 ## GPUI version
 

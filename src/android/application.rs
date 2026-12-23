@@ -3,7 +3,10 @@ use super::{
     window::AndroidWindowState,
 };
 use crate::lifecycle::{ActivityEvent, Lifecycle};
-use android_activity::{AndroidApp, InputStatus, MainEvent, PollEvent};
+use android_activity::{
+    AndroidApp, InputStatus, MainEvent, PollEvent,
+    input::{InputEvent, KeyAction, Keycode},
+};
 use gpui::{AppLifecyclePhase, WindowVisibility};
 use std::{
     cell::{Cell, RefCell},
@@ -194,6 +197,7 @@ pub(super) fn run(platform: &Rc<AndroidPlatformState>, on_finish_launching: Box<
         if !state.should_quit.get()
             && let Some(window) = state.window()
         {
+            window.sync_ime();
             window.request_frame();
         }
     }
@@ -212,9 +216,10 @@ fn drain_input_events(app: &AndroidApp, state: &AndroidApplicationState) {
         && iter.next(|event| {
             if let Some(window) = state.window()
                 && window.is_active()
-                && dispatch_event(app, event, window.scale_factor(), |input| {
+                && !leave_to_ime(&window, event)
+                && (dispatch_event(app, event, window.scale_factor(), |input| {
                     window.deliver_input(input)
-                })
+                }) || (window.ime_owns_keys() && is_enter(event)))
             {
                 InputStatus::Handled
             } else {
@@ -222,4 +227,30 @@ fn drain_input_events(app: &AndroidApp, state: &AndroidApplicationState) {
             }
         })
     {}
+}
+
+/// Editing keys are left unhandled so the framework gives them to the focused `EditText`.
+fn leave_to_ime(window: &AndroidWindowState, event: &InputEvent<'_>) -> bool {
+    let InputEvent::KeyEvent(key) = event else {
+        return false;
+    };
+    if !window.ime_owns_keys() {
+        return false;
+    }
+    match key.key_code() {
+        Keycode::Enter | Keycode::NumpadEnter => {
+            if key.action() == KeyAction::Down {
+                window.flush_ime();
+            }
+            false
+        }
+        Keycode::Escape | Keycode::Back | Keycode::Tab => false,
+        _ => true,
+    }
+}
+
+/// `EditText` closes the keyboard when it sees an unhandled Enter; the app decides that instead.
+fn is_enter(event: &InputEvent<'_>) -> bool {
+    matches!(event, InputEvent::KeyEvent(key)
+        if matches!(key.key_code(), Keycode::Enter | Keycode::NumpadEnter))
 }

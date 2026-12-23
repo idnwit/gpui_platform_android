@@ -4,6 +4,7 @@ mod application;
 mod dispatcher;
 mod display;
 mod events;
+mod ime;
 mod platform;
 mod window;
 
