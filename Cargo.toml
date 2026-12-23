@@ -16,8 +16,9 @@ doctest = false
 android-activity = { version = "0.6", features = ["native-activity"] }
 anyhow = "1"
 futures = "0.3"
-gpui = { git = "https://github.com/idnwit/gpui", rev = "47ac5f26c7ec48b7a7aa6f584a00e582e44d3230", default-features = false }
-gpui_renderer_wgpu = { git = "https://github.com/idnwit/gpui", rev = "47ac5f26c7ec48b7a7aa6f584a00e582e44d3230" }
+gpui = { git = "https://github.com/idnwit/gpui", rev = "00d9c65a8198115dd07f273bcc98bc1cf69f00b2", default-features = false }
+gpui_renderer_wgpu = { git = "https://github.com/idnwit/gpui", rev = "00d9c65a8198115dd07f273bcc98bc1cf69f00b2" }
+jni = "0.22"
 libc = "0.2"
 log = "0.4"
 ndk = "0.9"
@@ -26,5 +27,5 @@ raw-window-handle = "0.6"
 uuid = { version = "1", features = ["v5"] }
 
 [dev-dependencies]
-gpui = { git = "https://github.com/idnwit/gpui", rev = "47ac5f26c7ec48b7a7aa6f584a00e582e44d3230", default-features = false }
+gpui = { git = "https://github.com/idnwit/gpui", rev = "00d9c65a8198115dd07f273bcc98bc1cf69f00b2", default-features = false }
 parking_lot = "0.12"

@@ -1,6 +1,6 @@
 //! Android Window implementation using `NativeWindow` and `WgpuRenderer`.
 
-use super::{AndroidDisplay, CallbackSlot, platform::AndroidPlatformState};
+use super::{AndroidDisplay, CallbackSlot, ime::Ime, platform::AndroidPlatformState};
 use crate::frame::FrameState;
 use android_activity::AndroidApp;
 use anyhow::anyhow;
@@ -8,8 +8,8 @@ use gpui::{
     AnyWindowHandle, Bounds, Capslock, DevicePixels, DispatchEventResult, Edges, GpuSpecs,
     Modifiers, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler,
     PlatformWindow, Point, PromptButton, PromptLevel, RequestFrameOptions, Scene, Size,
-    TextInputStateChange, WindowAppearance, WindowBackgroundAppearance, WindowBounds,
-    WindowControlArea, WindowInsets, WindowParams, WindowVisibility, px, size,
+    TextInputConfiguration, TextInputStateChange, WindowAppearance, WindowBackgroundAppearance,
+    WindowBounds, WindowControlArea, WindowInsets, WindowParams, WindowVisibility, px, size,
 };
 use gpui_renderer_wgpu::{GpuContext, WgpuRenderer, WgpuSurfaceConfig};
 use ndk::native_window::NativeWindow;
@@ -53,6 +53,7 @@ pub(crate) struct AndroidWindowState {
     visible: Cell<bool>,
     frames: RefCell<FrameState>,
     input_handler: CallbackSlot<PlatformInputHandler>,
+    ime: Ime,
     request_frame: CallbackSlot<Box<dyn FnMut(RequestFrameOptions)>>,
     input: CallbackSlot<Box<dyn FnMut(PlatformInput) -> DispatchEventResult>>,
     active_status_change: CallbackSlot<Box<dyn FnMut(bool)>>,
@@ -96,6 +97,7 @@ impl AndroidWindow {
         )?;
         let insets = compute_insets(&app, &native_window, scale_factor);
 
+        let ime = Ime::new(app.clone());
         let state = Rc::new(AndroidWindowState {
             handle,
             app,
@@ -111,6 +113,7 @@ impl AndroidWindow {
             visible: Cell::new(platform.application.lifecycle.get().visible),
             frames: RefCell::new(FrameState::default()),
             input_handler: CallbackSlot::default(),
+            ime,
             request_frame: CallbackSlot::default(),
             input: CallbackSlot::default(),
             active_status_change: CallbackSlot::default(),
@@ -244,9 +247,36 @@ impl AndroidWindowState {
     }
 
     pub(super) fn frame_timeout(&self) -> Option<Duration> {
-        self.frames
+        let frame = self
+            .frames
             .borrow()
-            .timeout(Instant::now(), self.drawable())
+            .timeout(Instant::now(), self.drawable());
+        // Do not keep polling the keyboard from the background.
+        let ime = self.ime.timeout().filter(|_| self.is_active());
+        [frame, ime].into_iter().flatten().min()
+    }
+
+    pub(super) fn sync_ime(&self) {
+        if !self.is_active() {
+            return;
+        }
+        if self.ime.wanted() {
+            self.input_handler.with(|handler| {
+                if handler.query_accepts_focused_text_input() {
+                    self.ime.tick(handler);
+                }
+            });
+        } else {
+            self.ime.tick_hidden();
+        }
+    }
+
+    pub(super) fn ime_owns_keys(&self) -> bool {
+        self.ime.active()
+    }
+
+    pub(super) fn flush_ime(&self) {
+        self.input_handler.with(|handler| self.ime.flush(handler));
     }
 
     pub(super) fn redraw(&self) {
@@ -396,14 +426,25 @@ impl PlatformWindow for AndroidWindow {
         self.0.input_handler.take()
     }
 
+    fn set_text_input_configuration(&mut self, configuration: TextInputConfiguration) {
+        self.0.ime.configure(configuration);
+    }
+
+    fn show_soft_keyboard(&self) {
+        self.0.ime.show();
+    }
+
+    fn hide_soft_keyboard(&self) {
+        self.0.ime.hide();
+    }
+
     fn text_input_state_changed(&self, change: TextInputStateChange) {
-        let app = &self.0.app;
         match change {
             TextInputStateChange::FocusGained => {
-                app.show_soft_input(false);
+                self.0.ime.show();
             }
             TextInputStateChange::FocusLost => {
-                app.hide_soft_input(false);
+                self.0.ime.hide();
             }
             TextInputStateChange::SelectionChanged | TextInputStateChange::ContentChanged => {}
         }
