@@ -219,7 +219,8 @@ fn drain_input_events(app: &AndroidApp, state: &AndroidApplicationState) {
                 && !leave_to_ime(&window, event)
                 && (dispatch_event(app, event, window.scale_factor(), |input| {
                     window.deliver_input(input)
-                }) || (window.ime_owns_keys() && is_enter(event)))
+                }) || (window.ime_owns_keys() && is_enter(event))
+                    || is_dpad_center(event))
             {
                 InputStatus::Handled
             } else {
@@ -238,7 +239,7 @@ fn leave_to_ime(window: &AndroidWindowState, event: &InputEvent<'_>) -> bool {
         return false;
     }
     match key.key_code() {
-        Keycode::Enter | Keycode::NumpadEnter => {
+        Keycode::Enter | Keycode::NumpadEnter | Keycode::DpadCenter => {
             if key.action() == KeyAction::Down {
                 window.flush_ime();
             }
@@ -253,4 +254,9 @@ fn leave_to_ime(window: &AndroidWindowState, event: &InputEvent<'_>) -> bool {
 fn is_enter(event: &InputEvent<'_>) -> bool {
     matches!(event, InputEvent::KeyEvent(key)
         if matches!(key.key_code(), Keycode::Enter | Keycode::NumpadEnter))
+}
+
+/// `EditText` opens the keyboard when it sees an unhandled DpadCenter, even after editing ended.
+fn is_dpad_center(event: &InputEvent<'_>) -> bool {
+    matches!(event, InputEvent::KeyEvent(key) if key.key_code() == Keycode::DpadCenter)
 }

@@ -42,7 +42,9 @@ impl Lifecycle {
                 Inactive
             }
             ActivityEvent::Stop => {
-                *self = Self::default();
+                // Focus has its own events. A window that keeps it through standby gets no new one.
+                self.visible = false;
+                self.resumed = false;
                 Background
             }
             ActivityEvent::Destroy => {
@@ -73,9 +75,16 @@ mod tests {
             (Pause, Some(Inactive), true, false),
             (Stop, Some(Background), false, false),
             (Start, Some(Foreground), true, false),
+            (Resume, Some(Active), true, true),
+            (Focus(false), None, true, false),
+            (Pause, Some(Inactive), true, false),
+            (Stop, Some(Background), false, false),
+            (Start, Some(Foreground), true, false),
             (Resume, Some(Active), true, false),
             (Focus(true), None, true, true),
             (Destroy, Some(Disconnected), false, false),
+            (Start, Some(Foreground), true, false),
+            (Resume, Some(Active), true, false),
         ] {
             assert_eq!(state.apply(event), phase);
             assert_eq!(state.visible, visible);
