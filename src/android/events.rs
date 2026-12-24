@@ -143,7 +143,8 @@ fn keycode_to_gpui_key(keycode: Keycode) -> Option<&'static str> {
         Keycode::Keycode7 => "7",
         Keycode::Keycode8 => "8",
         Keycode::Keycode9 => "9",
-        Keycode::Enter | Keycode::NumpadEnter => "enter",
+        // DpadCenter is OK on a TV remote.
+        Keycode::Enter | Keycode::NumpadEnter | Keycode::DpadCenter => "enter",
         Keycode::Tab => "tab",
         Keycode::Space => "space",
         Keycode::Del => "backspace",
